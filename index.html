@@ -4,10 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Kar Canavarı</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="claude:search" content="Kar Canavarı: tek dosya canvas oyunu. Kardan adam canavara yorum ve hediye butonlarıyla kartopu atılır; büyük hediye ateş topu atar. Canavar kar topu fırlatır, buz nefesiyle ekranı buğulandırır, yenilince kar yığınına dönüşür. 5 seviye bitince yeni tur başlar. Test butonları sayfanın altında.">
 <style>
   html,body{margin:0;height:100%;background:#0b1d3a;overflow:hidden;font-family:system-ui,sans-serif}
-  canvas{display:block;width:100vw;height:100vh}
+  canvas{display:block;width:100vw;height:100vh;height:100dvh}
   #test{position:fixed;bottom:6px;left:6px;right:6px;display:none;gap:6px;flex-wrap:wrap;z-index:5}
   #test button{flex:1;padding:10px;font-size:14px;border:0;border-radius:8px;color:#fff;background:#2f7bff}
 </style>
@@ -1220,11 +1223,24 @@ function ciz(){
 }
 
 const testPanel=document.getElementById('test');
+// ekrana dokununca tam ekran aç/kapat (deneme düğmeleri de gizlenir)
+let tamMod=false,bagli=false;
+cv.addEventListener('click',()=>{
+  const d=document,el=d.documentElement,acik=d.fullscreenElement||d.webkitFullscreenElement;
+  const iste=el.requestFullscreen||el.webkitRequestFullscreen,cik=d.exitFullscreen||d.webkitExitFullscreen;
+  tamMod=!tamMod;
+  try{const p=tamMod&&!acik?iste&&iste.call(el):(!tamMod&&acik?cik&&cik.call(d):null);if(p&&p.catch)p.catch(()=>{})}catch(e){}
+  testPanel.style.display=tamMod||bagli?'none':'flex';
+});
+for(const ad of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ad,()=>{
+  if(!(document.fullscreenElement||document.webkitFullscreenElement)){tamMod=false;testPanel.style.display=bagli?'none':'flex'}
+  resize();
+});
 function baglan(){
   const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
-  ws.onopen=()=>{testPanel.style.display='none'};
+  ws.onopen=()=>{bagli=true;testPanel.style.display='none'};
   ws.onmessage=m=>{try{olay(JSON.parse(m.data))}catch(e){}};
-  ws.onclose=()=>{testPanel.style.display='flex';setTimeout(baglan,3000)};
+  ws.onclose=()=>{bagli=false;testPanel.style.display=tamMod?'none':'flex';setTimeout(baglan,3000)};
 }
 testPanel.style.display='flex';
 try{if(location.protocol.startsWith('http')&&!/claude\.ai|claudeusercontent/.test(location.host))baglan();}catch(e){}
